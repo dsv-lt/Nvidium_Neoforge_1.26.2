@@ -52,7 +52,8 @@ public abstract class MixinSodiumWorldRenderer implements INvidiumWorldRendererG
 
     @Inject(method = "renderLayer", at = @At(value = "HEAD"), cancellable = true)
     public void renderLayer(ChunkRenderMatrices matrices, TerrainRenderPass pass, double x, double y, double z, FogParameters fogParameters, GpuSampler terrainSampler, CallbackInfo ci) {
-        if (Nvidium.IS_ENABLED) {
+        NvidiumWorldRenderer renderer = this.getRenderer();
+        if (Nvidium.IS_ENABLED && renderer != null) {
             ci.cancel();
             if (pass == DefaultTerrainRenderPasses.CUTOUT) // Early exit, cutout will be rendered with SOLID
                 return;
@@ -83,7 +84,7 @@ public abstract class MixinSodiumWorldRenderer implements INvidiumWorldRendererG
                 if (pass == DefaultTerrainRenderPasses.SOLID) {
                     GlStateManager._disableBlend(0);
 
-                    this.getRenderer().renderFrame(pass, viewport, fogParameters, matrices, x, y, z, terrainSampler);
+                    renderer.renderFrame(pass, viewport, fogParameters, matrices, x, y, z, terrainSampler);
                 } else if (pass == DefaultTerrainRenderPasses.TRANSLUCENT) {
                     GlStateManager._enableBlend(0);
                     GlStateManager._blendFuncSeparate(
@@ -93,7 +94,7 @@ public abstract class MixinSodiumWorldRenderer implements INvidiumWorldRendererG
                             GL33C.GL_ONE_MINUS_SRC_ALPHA
                     );
 
-                    this.getRenderer().renderTranslucent(pass, terrainSampler);
+                    renderer.renderTranslucent(pass, terrainSampler);
                     GlStateManager._disableBlend(0);
                 }
             }

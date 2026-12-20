@@ -43,6 +43,6 @@ side = "CLIENT"
 [[dependencies.nvidium]]
 modId = "iris"
 type = "optional"
-versionRange = "[1.11.4,)"
+versionRange = "[1.11.5,)"
 ordering = "AFTER"
 side = "CLIENT"

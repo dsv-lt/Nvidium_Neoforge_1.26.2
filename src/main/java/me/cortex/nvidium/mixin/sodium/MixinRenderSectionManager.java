@@ -29,10 +29,12 @@ public class MixinRenderSectionManager implements INvidiumWorldRendererGetter {
 
     @Unique
     private static void updateNvidiumIsEnabled() {
-        Nvidium.IS_ENABLED = (!Nvidium.FORCE_DISABLE)
-                && Nvidium.IS_COMPATIBLE
-                && Nvidium.isGlBackendActive()
-                && IrisCheck.checkIrisShouldDisable();
+        Nvidium.IS_ENABLED = Nvidium.shouldEnable(
+                Nvidium.FORCE_DISABLE,
+                Nvidium.IS_COMPATIBLE,
+                Nvidium.isGlBackendActive(),
+                IrisCheck.checkIrisShouldDisable()
+        );
     }
 
     @Inject(method = "<init>", at = @At("TAIL"))
@@ -58,9 +60,7 @@ public class MixinRenderSectionManager implements INvidiumWorldRendererGetter {
 
     @Inject(method = "destroy", at = @At("TAIL"))
     private void destroy(CallbackInfo ci) {
-        if (Nvidium.IS_ENABLED) {
-            if (renderer == null)
-                throw new IllegalStateException("Pipeline already destroyed");
+        if (renderer != null) {
             ((INvidiumWorldRendererSetter)regions).setWorldRenderer(null);
             renderer.delete();
             renderer = null;
@@ -69,7 +69,7 @@ public class MixinRenderSectionManager implements INvidiumWorldRendererGetter {
 
     @Redirect(method = "onSectionRemoved", at = @At(value = "INVOKE", target = "Lnet/caffeinemc/mods/sodium/client/render/chunk/RenderSection;delete()V"))
     private void deleteSection(RenderSection section) {
-        if (Nvidium.IS_ENABLED) {
+        if (Nvidium.IS_ENABLED && renderer != null) {
             if (Nvidium.config.region_keep_distance == 32 ||
                     Nvidium.config.region_keep_distance <= Minecraft.getInstance().options.getEffectiveRenderDistance()) {
                 renderer.deleteSection(section);
@@ -80,7 +80,7 @@ public class MixinRenderSectionManager implements INvidiumWorldRendererGetter {
 
     @Inject(method = "getDebugStrings", at = @At("HEAD"), cancellable = true)
     private void redirectDebug(CallbackInfoReturnable<Collection<String>> cir) {
-        if (Nvidium.IS_ENABLED) {
+        if (Nvidium.IS_ENABLED && renderer != null) {
             var debugStrings = new ArrayList<String>();
             renderer.addDebugInfo(debugStrings);
             cir.setReturnValue(debugStrings);

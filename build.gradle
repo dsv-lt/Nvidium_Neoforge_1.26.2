@@ -1,7 +1,6 @@
 plugins {
     id 'java-library'
     id 'net.neoforged.moddev' version '2.0.151'
-    id 'maven-publish'
 }
 
 def gitCommitHash = { ->
@@ -38,7 +37,10 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 neoForge {
-    version = project.neoforge_version
+    enable {
+        version = project.neoforge_version
+        disableRecompilation = (findProperty('neoforge.disableRecompilation') ?: 'false').toString().toBoolean()
+    }
     accessTransformers.from(file('src/main/resources/META-INF/accesstransformer.cfg'))
     validateAccessTransformers = true
 
@@ -55,6 +57,8 @@ neoForge {
             sourceSet(sourceSets.main)
         }
     }
+
+    addModdingDependenciesTo(sourceSets.test)
 }
 
 repositories {
@@ -78,7 +82,6 @@ repositories {
 
 dependencies {
     compileOnly "net.caffeinemc:sodium-neoforge-mod:${project.sodium_version}"
-    runtimeOnly "net.caffeinemc:sodium-neoforge-mod:${project.sodium_version}"
     runtimeOnly "net.caffeinemc:sodium-neoforge:${project.sodium_version}"
 
     compileOnly "maven.modrinth:iris:${project.iris_version}"
@@ -113,4 +116,5 @@ tasks.named('test', Test).configure {
     dependsOn(tasks.named('jar'))
     useJUnitPlatform()
     systemProperty('nvidium.builtJarPath', tasks.named('jar').flatMap { it.archiveFile }.get().asFile.absolutePath)
+    systemProperty('nvidium.expectedVersion', project.version.toString())
 }

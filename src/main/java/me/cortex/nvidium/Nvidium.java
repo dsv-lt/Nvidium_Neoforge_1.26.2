@@ -51,10 +51,23 @@ public class Nvidium {
         }
     }
 
+    public static boolean shouldEnable(boolean forceDisable, boolean isCompatible, boolean glBackendActive, boolean irisAllows) {
+        return (!forceDisable) && isCompatible && glBackendActive && irisAllows;
+    }
+
     public static boolean isGlDevice(Object device) {
-        if (device instanceof GpuDeviceAccessor accessor
-                && accessor.nvidium$getGpuDeviceBackend() instanceof GlDevice) {
-            return true;
+        try {
+            if (device instanceof GpuDeviceAccessor accessor
+                    && accessor.nvidium$getGpuDeviceBackend() instanceof GlDevice) {
+                return true;
+            }
+        } catch (Throwable t) {
+            if (IS_COMPATIBLE && !warnedNonGlDevice) {
+                warnedNonGlDevice = true;
+                LOGGER.warn("Failed to inspect active Blaze3D GpuDevice ({}). Nvidium disabled.",
+                        device != null ? device.getClass().getName() : "null", t);
+            }
+            return false;
         }
         if (IS_COMPATIBLE && !warnedNonGlDevice) {
             warnedNonGlDevice = true;
@@ -69,7 +82,7 @@ public class Nvidium {
     public static boolean isGlBackendActive() {
         try {
             return isGlDevice(RenderSystem.getDevice());
-        } catch (IllegalStateException ignored) {
+        } catch (Throwable ignored) {
             return false;
         }
     }

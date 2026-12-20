@@ -37,10 +37,13 @@ public class ConfigGuiBuilder implements ConfigEntryPoint {
         );
 
         if (Nvidium.IS_COMPATIBLE && !Nvidium.IS_ENABLED && !Nvidium.FORCE_DISABLE) {
+            String reason = !Nvidium.isGlBackendActive()
+                    ? "Nvidium disabled (active Graphics API is not unwrapped OpenGL)"
+                    : "Nvidium disabled due to shaders being loaded";
             nvidiumOptionPage.addOption(
                     builder.createBooleanOption(Identifier.parse("nvidium:force_disabled_nvidium"))
-                            .setName(Component.literal("Nvidium disabled due to shaders being loaded"))
-                            .setTooltip(Component.literal("Nvidium disabled due to shaders being loaded"))
+                            .setName(Component.literal(reason))
+                            .setTooltip(Component.literal(reason))
                             .setImpact(OptionImpact.VARIES)
                             .setDefaultValue(true)
                             .setBinding((v) -> {}, () -> false)
