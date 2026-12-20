@@ -5,6 +5,7 @@
   "client": [
     "minecraft.CommandEncoderAccessor",
     "minecraft.GlCommandEncoderAccessor",
+    "minecraft.GpuDeviceAccessor",
     "minecraft.MixinCamera",
     "minecraft.MixinFogRenderer",
     "minecraft.MixinGlDevice",

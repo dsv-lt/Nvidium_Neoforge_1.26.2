@@ -1,0 +1,48 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "LGPL-3.0-only"
+
+[[mods]]
+modId = "nvidium"
+version = "${version}"
+displayName = "Nvidium"
+logoFile = "assets/nvidium/nvidium.png"
+authors = "Cortex, drouarb"
+description = '''
+Replacement rendering engine for Sodium (NeoForge port for Minecraft 26.2).
+'''
+
+[modproperties.nvidium]
+commit = "${commit}"
+buildtime = "${buildtime}"
+
+[[mixins]]
+config = "nvidium.mixins.json"
+
+[[dependencies.nvidium]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.2.0.0-beta,)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.nvidium]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.2,26.3)"
+ordering = "NONE"
+side = "CLIENT"
+
+[[dependencies.nvidium]]
+modId = "sodium"
+type = "required"
+versionRange = "[0.9.1,0.10)"
+ordering = "AFTER"
+side = "CLIENT"
+
+[[dependencies.nvidium]]
+modId = "iris"
+type = "optional"
+versionRange = "[1.11.4,)"
+ordering = "AFTER"
+side = "CLIENT"
