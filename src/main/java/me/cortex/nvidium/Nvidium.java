@@ -1,9 +1,11 @@
 package me.cortex.nvidium;
 
+import com.mojang.blaze3d.opengl.GlDevice;
+import com.mojang.blaze3d.systems.RenderSystem;
 import me.cortex.nvidium.config.NvidiumConfig;
-import net.fabricmc.loader.api.FabricLoader;
-import net.fabricmc.loader.api.ModContainer;
+import me.cortex.nvidium.mixin.minecraft.GpuDeviceAccessor;
 import net.minecraft.util.Util;
+import net.neoforged.fml.loading.FMLLoader;
 import org.lwjgl.opengl.GL;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,12 +20,58 @@ public class Nvidium {
     public static boolean FORCE_DISABLE = false;
 
     public static NvidiumConfig config = NvidiumConfig.loadOrCreate();
+    static boolean warnedNonGlDevice = false;
 
     static {
-        ModContainer mod = (ModContainer) FabricLoader.getInstance().getModContainer("nvidium").orElseThrow(NullPointerException::new);
-        var version = mod.getMetadata().getVersion().getFriendlyString();
-        var commit = mod.getMetadata().getCustomValue("commit").getAsString();
-        MOD_VERSION = version+"-"+commit;
+        MOD_VERSION = resolveModVersion();
+    }
+
+    private static String resolveModVersion() {
+        try {
+            var loader = FMLLoader.getCurrent();
+            if (loader == null || loader.getLoadingModList() == null) {
+                return "unknown";
+            }
+            var modFile = loader.getLoadingModList().getModFileById("nvidium");
+            if (modFile == null) {
+                return "unknown";
+            }
+            var modInfo = modFile.getMods().stream()
+                    .filter(m -> m.getModId().equals("nvidium"))
+                    .findFirst()
+                    .orElse(null);
+            if (modInfo == null) {
+                return "unknown";
+            }
+            var version = modInfo.getVersion().toString();
+            var commit = String.valueOf(modInfo.getModProperties().getOrDefault("commit", "unknown"));
+            return version + "-" + commit;
+        } catch (Throwable ignored) {
+            return "unknown";
+        }
+    }
+
+    public static boolean isGlDevice(Object device) {
+        if (device instanceof GpuDeviceAccessor accessor
+                && accessor.nvidium$getGpuDeviceBackend() instanceof GlDevice) {
+            return true;
+        }
+        if (IS_COMPATIBLE && !warnedNonGlDevice) {
+            warnedNonGlDevice = true;
+            LOGGER.warn(
+                    "Active Blaze3D GpuDevice is not an unwrapped GlDevice ({}). Nvidium disabled (check Graphics API = OpenGL and disable NeoForge enableB3DValidationLayer).",
+                    device != null ? device.getClass().getName() : "null"
+            );
+        }
+        return false;
+    }
+
+    public static boolean isGlBackendActive() {
+        try {
+            return isGlDevice(RenderSystem.getDevice());
+        } catch (IllegalStateException ignored) {
+            return false;
+        }
     }
 
     public static void checkSystemIsCapable() {

@@ -3,6 +3,7 @@ package me.cortex.nvidium.config;
 import me.cortex.nvidium.Nvidium;
 import me.cortex.nvidium.sodiumCompat.NvidiumOptionFlags;
 import net.caffeinemc.mods.sodium.api.config.ConfigEntryPoint;
+import net.caffeinemc.mods.sodium.api.config.ConfigEntryPointForge;
 import net.caffeinemc.mods.sodium.api.config.StorageEventHandler;
 import net.caffeinemc.mods.sodium.api.config.option.OptionFlag;
 import net.caffeinemc.mods.sodium.api.config.option.OptionImpact;
@@ -13,6 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 
+@ConfigEntryPointForge("nvidium")
 public class ConfigGuiBuilder implements ConfigEntryPoint {
     private static final NvidiumConfigStore store = new NvidiumConfigStore();
     private final StorageEventHandler saveConfig = store::save;

@@ -67,10 +67,11 @@ public abstract class MixinSodiumWorldRenderer implements INvidiumWorldRendererG
                             OptionalDouble.empty()
                     )) {
                 // Invalidate lastProgram to prevent B3D caching bad program
-                ((GlCommandEncoderAccessor)
-                        ((CommandEncoderAccessor) RenderSystem.getDevice().createCommandEncoder())
-                                .nvidium$getCommandEncoderBackend())
-                        .nvidium$setLastProgram(null);
+                var encoder = RenderSystem.getDevice().createCommandEncoder();
+                if (encoder instanceof CommandEncoderAccessor encoderAcc
+                        && encoderAcc.nvidium$getCommandEncoderBackend() instanceof GlCommandEncoderAccessor glEncoderAcc) {
+                    glEncoderAcc.nvidium$setLastProgram(null);
+                }
 
                 GlStateManager._disableScissorTest();
                 GlStateManager._enableCull();

@@ -4,7 +4,7 @@ import com.google.gson.FieldNamingPolicy;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import me.cortex.nvidium.Nvidium;
-import net.fabricmc.loader.api.FabricLoader;
+import net.neoforged.fml.loading.FMLPaths;
 
 import java.io.FileReader;
 import java.io.IOException;
@@ -38,11 +38,17 @@ public class NvidiumConfig {
 
     private NvidiumConfig() {}
     public static NvidiumConfig loadOrCreate() {
-        var path = getConfigPath();
+        return loadOrCreate(getConfigPath());
+    }
+
+    public static NvidiumConfig loadOrCreate(Path path) {
         if (Files.exists(path)) {
             try (FileReader reader = new FileReader(path.toFile())) {
-                return GSON.fromJson(reader, NvidiumConfig.class);
-            } catch (IOException e) {
+                NvidiumConfig parsed = GSON.fromJson(reader, NvidiumConfig.class);
+                if (parsed != null) {
+                    return parsed;
+                }
+            } catch (IOException | RuntimeException e) {
                 Nvidium.LOGGER.error("Could not parse config", e);
             }
         }
@@ -50,17 +56,39 @@ public class NvidiumConfig {
     }
 
     public void save() {
+        save(getConfigPath());
+    }
+
+    public void save(Path path) {
         //Unsafe, todo: fixme! needs to be atomic!
         try {
-            Files.writeString(getConfigPath(), GSON.toJson(this));
+            Path parent = path.getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+            Files.writeString(path, GSON.toJson(this));
         } catch (IOException e) {
             Nvidium.LOGGER.error("Failed to write config file", e);
         }
     }
 
+    private static Path resolveConfigDir() {
+        String override = System.getProperty("nvidium.configDir");
+        if (override != null && !override.isBlank()) {
+            return Path.of(override);
+        }
+        try {
+            Path fmlConfigDir = FMLPaths.CONFIGDIR.get();
+            if (fmlConfigDir != null) {
+                return fmlConfigDir;
+            }
+        } catch (Throwable ignored) {
+            // FMLPaths is unavailable outside NeoForge bootstrap (e.g. unit tests)
+        }
+        return Path.of("config");
+    }
+
     private static Path getConfigPath() {
-        return FabricLoader.getInstance()
-                .getConfigDir()
-                .resolve("nvidium-config.json");
+        return resolveConfigDir().resolve("nvidium-config.json");
     }
 }
