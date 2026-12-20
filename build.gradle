@@ -1,98 +1,116 @@
 plugins {
-    id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT'
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.151'
     id 'maven-publish'
 }
 
 def gitCommitHash = { ->
     try {
-        ExecOutput result = providers.exec {
+        def execOutput = providers.exec {
             commandLine = ['git', 'rev-parse', '--short', 'HEAD']
             ignoreExitValue = true
         }
-
-        if (result.getResult().get().getExitValue() != 0) {
-            return "<UnknownCommit>";
-        } else {
-            return result.standardOutput.asText.get().strip();
+        if (execOutput.result.get().exitValue == 0) {
+            return execOutput.standardOutput.asText.get().trim()
         }
-    } catch (Exception e) {
-        e.printStackTrace()
-        return "<UnknownCommit>";
+        return 'unknown'
+    } catch (Exception ignored) {
+        return 'unknown'
     }
-}
-def buildtime = System.currentTimeSeconds()
+}()
+
+def buildtime = Long.toString((long) (System.currentTimeMillis() / 1000L))
 
 version = project.mod_version
 group = project.maven_group
 
-java {
-    sourceCompatibility = JavaVersion.VERSION_25
-    targetCompatibility = JavaVersion.VERSION_25
+base {
+    archivesName = project.archives_base_name
 }
 
-apply plugin: "fabric-loom"
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+}
 
-loom {
-    accessWidenerPath = file("src/main/resources/nvidium.accesswidener")
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}
+
+neoForge {
+    version = project.neoforge_version
+    accessTransformers.from(file('src/main/resources/META-INF/accesstransformer.cfg'))
+    validateAccessTransformers = true
 
     runs {
-        it.configureEach {
-            vmArgs("-Xmx16G")
+        client {
+            client()
+            jvmArgument('-Dneoforge.disableGlValidation=true')
+            jvmArgument('-Xmx4G')
         }
     }
-}
 
-base {
-    archivesName = "nvidium"
-}
-
-processResources {
-    def version = project.version
-
-    inputs.properties("version": version, "commit": gitCommitHash, "buildtime": buildtime)
-
-    filesMatching("fabric.mod.json") {
-        expand "commit": gitCommitHash, "version": version, "buildtime": buildtime
+    mods {
+        nvidium {
+            sourceSet(sourceSets.main)
+        }
     }
 }
 
 repositories {
+    maven {
+        name = 'CaffeineMC'
+        url = 'https://maven.caffeinemc.net/releases'
+    }
     exclusiveContent {
         forRepository {
             maven {
-                name = "Modrinth"
-                url = "https://api.modrinth.com/maven"
+                name = 'Modrinth'
+                url = 'https://api.modrinth.com/maven'
             }
         }
         filter {
-            includeGroup "maven.modrinth"
+            includeGroup 'maven.modrinth'
         }
     }
-    maven {
-        name = "CaffeineMC"
-        url = "https://maven.caffeinemc.net/releases" // or /snapshots
-    }
+    mavenCentral()
 }
 
 dependencies {
-    // To change the versions see the gradle.properties file
-    minecraft "com.mojang:minecraft:${project.minecraft_version}"
-    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    compileOnly "net.caffeinemc:sodium-neoforge-mod:${project.sodium_version}"
+    runtimeOnly "net.caffeinemc:sodium-neoforge-mod:${project.sodium_version}"
+    runtimeOnly "net.caffeinemc:sodium-neoforge:${project.sodium_version}"
 
-    // Fabric API
-    implementation(fabricApi.module("fabric-api-base", project.fabric_version))
-    implementation(fabricApi.module("fabric-block-getter-api-v2", project.fabric_version))
-    implementation(fabricApi.module("fabric-rendering-fluids-v1", project.fabric_version))
-    //modImplementation(fabricApi.module("fabric-renderer-api-v1", project.fabric_version))
+    compileOnly "maven.modrinth:iris:${project.iris_version}"
 
-    implementation(fabricApi.module("fabric-resource-loader-v0", project.fabric_version))
-
-    implementation "net.caffeinemc:sodium-fabric:0.9.2+mc26.2"
-    implementation "net.caffeinemc:sodium-fabric-api:0.9.2+mc26.2"
-
-    //modImplementation "maven.modrinth:c2me-fabric:0.2.0+alpha.10.49+1.19.4"
-    //modImplementation "maven.modrinth:chunks-fade-in:v1.0.3-1.19.4"
-    //modImplementation "maven.modrinth:immersiveportals:v2.7.3-mc1.19.4"
-    compileOnly "maven.modrinth:iris:1.11.4+26.2-fabric"
+    testCompileOnly "net.caffeinemc:sodium-neoforge-mod:${project.sodium_version}"
+    testRuntimeOnly "net.caffeinemc:sodium-neoforge-mod:${project.sodium_version}"
+    testCompileOnly "maven.modrinth:iris:${project.iris_version}"
+    testImplementation platform('org.junit:junit-bom:5.11.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'org.ow2.asm:asm-tree:9.7.1'
 }
 
+processResources {
+    def props = [
+        version  : project.version.toString(),
+        commit   : gitCommitHash,
+        buildtime: buildtime
+    ]
+    inputs.properties(props)
+
+    filesMatching('META-INF/neoforge.mods.toml') {
+        expand(props)
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    from('LICENSE.txt')
+}
+
+tasks.named('test', Test).configure {
+    dependsOn(tasks.named('jar'))
+    useJUnitPlatform()
+    systemProperty('nvidium.builtJarPath', tasks.named('jar').flatMap { it.archiveFile }.get().asFile.absolutePath)
+}
